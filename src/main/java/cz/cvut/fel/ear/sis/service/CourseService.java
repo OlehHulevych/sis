@@ -8,10 +8,12 @@ import cz.cvut.fel.ear.sis.exception.RoomAllocationException;
 import cz.cvut.fel.ear.sis.model.Course;
 import cz.cvut.fel.ear.sis.model.Room;
 import cz.cvut.fel.ear.sis.model.Teacher;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
 
 @Service
 public class CourseService {
@@ -26,6 +28,7 @@ public class CourseService {
         this.teacherDao = teacherDao;
     }
 
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and #teacherId == principal.id)")
     @Transactional
     public Course create(Long teacherId, String code, String name) {
         Teacher teacher = teacherDao.find(teacherId);
@@ -37,7 +40,7 @@ public class CourseService {
         return course;
     }
 
-
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
     @Transactional
     public void allocateRoom(Long courseId, Long roomId) {
         Course course = courseDao.find(courseId);

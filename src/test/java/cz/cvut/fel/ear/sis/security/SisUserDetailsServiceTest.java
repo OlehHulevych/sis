@@ -2,6 +2,7 @@ package cz.cvut.fel.ear.sis.security;
 
 import cz.cvut.fel.ear.sis.dao.StudentDao;
 import cz.cvut.fel.ear.sis.model.Student;
+import cz.cvut.fel.ear.sis.service.SisUserDetailsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

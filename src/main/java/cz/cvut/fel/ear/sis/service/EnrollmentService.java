@@ -8,6 +8,7 @@ import cz.cvut.fel.ear.sis.exception.NotFoundException;
 import cz.cvut.fel.ear.sis.model.Course;
 import cz.cvut.fel.ear.sis.model.Enrollment;
 import cz.cvut.fel.ear.sis.model.Student;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +27,7 @@ public class EnrollmentService {
         this.enrollmentDao = enrollmentDao;
     }
 
-
+    @PreAuthorize("hasRole('STUDENT') and #studentId == principal.id")
     @Transactional
     public Enrollment enroll(Long studentId, Long courseId) {
         Student student = studentDao.find(studentId);
@@ -52,6 +53,8 @@ public class EnrollmentService {
         return enrollment;
     }
 
+
+    @PreAuthorize("hasRole('STUDENT') and #studentId == principal.id")
     @Transactional
     public void cancel(Long studentId, Long courseId) {
         Enrollment enrollment = enrollmentDao.findByStudentAndCourse(studentId, courseId);
@@ -60,7 +63,7 @@ public class EnrollmentService {
         }
         enrollment.getCourse().getEnrollments().remove(enrollment);
     }
-
+    @PreAuthorize("hasRole('STUDENT') and #studentId == principal.id")
     @Transactional(readOnly = true)
     public List<Course> findCoursesOfStudent(Long studentId) {
         return enrollmentDao.findByStudent(studentId).stream().map(Enrollment::getCourse).toList();

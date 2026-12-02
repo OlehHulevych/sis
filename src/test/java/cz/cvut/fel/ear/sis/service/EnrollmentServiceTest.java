@@ -15,12 +15,16 @@ import cz.cvut.fel.ear.sis.model.Room;
 import cz.cvut.fel.ear.sis.model.Student;
 import cz.cvut.fel.ear.sis.model.Teacher;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
+import static cz.cvut.fel.ear.sis.TestAuth.loginAs;
+import static cz.cvut.fel.ear.sis.TestAuth.logout;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
@@ -61,7 +65,13 @@ class EnrollmentServiceTest {
         buildingDao.persist(building);
         teacher = new Teacher("teacher", "pw", "Jan", "Novak", department);
         teacherDao.persist(teacher);
+        loginAs(teacher);
         course = courseService.create(teacher.getId(), "EAR", "Enterprise Applications");
+    }
+
+    @AfterEach
+    void tearDown() {
+        logout();
     }
 
     private Student newStudent(String username) {
@@ -70,16 +80,19 @@ class EnrollmentServiceTest {
         return student;
     }
 
-    private Room newRoom(String name, int capacity) {
+    /** Allocates a new room to the course as the course's teacher; the caller must log in again afterwards. */
+    private void allocateRoomWithCapacity(String name, int capacity) {
         Room room = new Room(name, building, capacity);
         roomDao.persist(room);
-        return room;
+        loginAs(teacher);
+        courseService.allocateRoom(course.getId(), room.getId());
     }
 
     @Test
     void enrollSucceedsWhenCapacityIsFree() {
         Student student = newStudent("s1");
-        courseService.allocateRoom(course.getId(), newRoom("T9:105", 2).getId());
+        allocateRoomWithCapacity("T9:105", 2);
+        loginAs(student);
 
         enrollmentService.enroll(student.getId(), course.getId());
 
@@ -91,8 +104,10 @@ class EnrollmentServiceTest {
     void enrollFailsWhenCourseIsFull() {
         Student first = newStudent("s1");
         Student second = newStudent("s2");
-        courseService.allocateRoom(course.getId(), newRoom("T9:105", 1).getId());
+        allocateRoomWithCapacity("T9:105", 1);
+        loginAs(first);
         enrollmentService.enroll(first.getId(), course.getId());
+        loginAs(second);
 
         assertThrows(EnrollmentException.class, () -> enrollmentService.enroll(second.getId(), course.getId()));
     }
@@ -100,6 +115,7 @@ class EnrollmentServiceTest {
     @Test
     void enrollFailsWithoutRoom() {
         Student student = newStudent("s1");
+        loginAs(student);
 
         assertThrows(EnrollmentException.class, () -> enrollmentService.enroll(student.getId(), course.getId()));
     }
@@ -107,7 +123,8 @@ class EnrollmentServiceTest {
     @Test
     void enrollFailsWhenAlreadyEnrolled() {
         Student student = newStudent("s1");
-        courseService.allocateRoom(course.getId(), newRoom("T9:105", 5).getId());
+        allocateRoomWithCapacity("T9:105", 5);
+        loginAs(student);
         enrollmentService.enroll(student.getId(), course.getId());
 
         assertThrows(EnrollmentException.class, () -> enrollmentService.enroll(student.getId(), course.getId()));
@@ -117,20 +134,23 @@ class EnrollmentServiceTest {
     void cancelFreesTheSeat() {
         Student first = newStudent("s1");
         Student second = newStudent("s2");
-        courseService.allocateRoom(course.getId(), newRoom("T9:105", 1).getId());
+        allocateRoomWithCapacity("T9:105", 1);
+        loginAs(first);
         enrollmentService.enroll(first.getId(), course.getId());
 
         enrollmentService.cancel(first.getId(), course.getId());
         em.flush();
 
         assertEquals(0, enrollmentDao.countByCourse(course.getId()));
+        loginAs(second);
         assertDoesNotThrow(() -> enrollmentService.enroll(second.getId(), course.getId()));
     }
 
     @Test
     void removingCourseCascadesToEnrollments() {
         Student student = newStudent("s1");
-        courseService.allocateRoom(course.getId(), newRoom("T9:105", 5).getId());
+        allocateRoomWithCapacity("T9:105", 5);
+        loginAs(student);
         enrollmentService.enroll(student.getId(), course.getId());
         em.flush();
 
@@ -138,5 +158,49 @@ class EnrollmentServiceTest {
         em.flush();
 
         assertEquals(0, enrollmentDao.findByStudent(student.getId()).size());
+    }
+
+    @Test
+    void studentCannotEnrollAnotherStudent() {
+        Student me = newStudent("s1");
+        Student someoneElse = newStudent("s2");
+        allocateRoomWithCapacity("T9:105", 5);
+        loginAs(me);
+
+        assertThrows(AccessDeniedException.class,
+                () -> enrollmentService.enroll(someoneElse.getId(), course.getId()));
+    }
+
+    @Test
+    void studentCannotCancelEnrollmentOfAnotherStudent() {
+        Student me = newStudent("s1");
+        Student someoneElse = newStudent("s2");
+        allocateRoomWithCapacity("T9:105", 5);
+        loginAs(someoneElse);
+        enrollmentService.enroll(someoneElse.getId(), course.getId());
+        loginAs(me);
+
+        assertThrows(AccessDeniedException.class,
+                () -> enrollmentService.cancel(someoneElse.getId(), course.getId()));
+    }
+
+    @Test
+    void studentCannotListCoursesOfAnotherStudent() {
+        Student me = newStudent("s1");
+        Student someoneElse = newStudent("s2");
+        loginAs(me);
+
+        assertThrows(AccessDeniedException.class,
+                () -> enrollmentService.findCoursesOfStudent(someoneElse.getId()));
+    }
+
+    @Test
+    void teacherCannotEnroll() {
+        Student student = newStudent("s1");
+        allocateRoomWithCapacity("T9:105", 5);
+        loginAs(teacher);
+
+        assertThrows(AccessDeniedException.class,
+                () -> enrollmentService.enroll(student.getId(), course.getId()));
     }
 }
