@@ -12,6 +12,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 
 
@@ -38,6 +41,32 @@ public class CourseService {
         Course course = new Course(code, name, teacher);
         courseDao.persist(course);
         return course;
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and #teacherId == principal.id)")
+    @Transactional
+    public Course create(Long teacherId, String code, String name, String description,
+                         DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
+        Course course = create(teacherId, code, name);
+        course.setDescription(description);
+        course.setSchedule(dayOfWeek, startTime, endTime);
+        return course;
+    }
+
+    @Transactional(readOnly = true)
+    public Course find(Long id) {
+        Course course = courseDao.find(id);
+        if (course == null) {
+            throw new NotFoundException("Course", id);
+        }
+        return course;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Course> findAll() {
+        return courseDao.findAll().stream()
+                .sorted(Comparator.comparing(Course::getName))
+                .toList();
     }
 
     @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
