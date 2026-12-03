@@ -16,7 +16,12 @@ public class CourseDao extends BaseDao<Course> {
 
     /** Finds a course and increments its version, so concurrent enrollments are serialized. */
     public Course findForEnrollment(Long id) {
-        return em.find(Course.class, id, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        // Lock after loading: a lock mode passed to find() would also apply to the joined, unversioned Room.
+        Course course = em.find(Course.class, id);
+        if (course != null) {
+            em.lock(course, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        }
+        return course;
     }
 
     public List<Course> findByTeacher(Long teacherId) {

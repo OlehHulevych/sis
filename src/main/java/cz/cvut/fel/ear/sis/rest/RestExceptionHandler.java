@@ -3,7 +3,9 @@ package cz.cvut.fel.ear.sis.rest;
 import cz.cvut.fel.ear.sis.exception.EnrollmentException;
 import cz.cvut.fel.ear.sis.exception.NotFoundException;
 import cz.cvut.fel.ear.sis.exception.RoomAllocationException;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,6 +30,13 @@ public class RestExceptionHandler {
     @ExceptionHandler({EnrollmentException.class, RoomAllocationException.class})
     public ResponseEntity<ErrorResponse> conflict(RuntimeException e) {
         return error(HttpStatus.CONFLICT, e);
+    }
+
+    /** Another request changed the same data first, e.g. two students enrolling at the same moment. */
+    @ExceptionHandler({OptimisticLockingFailureException.class, OptimisticLockException.class})
+    public ResponseEntity<ErrorResponse> concurrentModification(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("The data was changed by another request, please try again"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

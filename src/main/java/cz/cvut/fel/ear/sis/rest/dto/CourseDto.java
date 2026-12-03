@@ -6,7 +6,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 
 public record CourseDto(Long id, String code, String name, String description,
-                        DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime, String roomName) {
+                        DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime, Long roomId, String roomName) {
 
     public static CourseDto from(Course course) {
         return new CourseDto(
@@ -17,6 +17,7 @@ public record CourseDto(Long id, String code, String name, String description,
                 course.getDayOfWeek(),
                 course.getStartTime(),
                 course.getEndTime(),
+                course.getRoom() == null ? null : course.getRoom().getId(),
                 course.getRoom() == null ? null : course.getRoom().getName());
     }
 }

@@ -12,6 +12,7 @@ import cz.cvut.fel.ear.sis.model.Department;
 import cz.cvut.fel.ear.sis.model.Room;
 import cz.cvut.fel.ear.sis.model.Student;
 import cz.cvut.fel.ear.sis.model.Teacher;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,8 @@ class EnrollmentControllerTest {
     private StudentDao studentDao;
     @Autowired
     private CourseDao courseDao;
+    @Autowired
+    private EntityManager em;
 
     private Course course;
 
@@ -75,6 +78,16 @@ class EnrollmentControllerTest {
         mockMvc.perform(post("/courses/{id}/enrollments", course.getId()).with(httpBasic("eva", "pw")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.courseCode").value("EAR"));
+    }
+
+    /** A real request starts with an empty persistence context, so the course is loaded from the database. */
+    @Test
+    void studentEnrollsInCourseNotYetLoaded() throws Exception {
+        em.flush();
+        em.clear();
+
+        mockMvc.perform(post("/courses/{id}/enrollments", course.getId()).with(httpBasic("eva", "pw")))
+                .andExpect(status().isCreated());
     }
 
     @Test
