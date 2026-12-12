@@ -14,7 +14,11 @@ import java.util.Set;
         @NamedQuery(name = "Course.findByTeacher",
                 query = "SELECT c FROM Course c JOIN c.teachers t WHERE t.id = :teacherId ORDER BY c.name"),
         @NamedQuery(name = "Course.findByRoomAndDay",
-                query = "SELECT c FROM Course c WHERE c.room.id = :roomId AND c.dayOfWeek = :day")
+                query = "SELECT c FROM Course c WHERE c.room.id = :roomId AND c.dayOfWeek = :day"),
+        @NamedQuery(name = "Course.findByRoom",
+                query = "SELECT c FROM Course c WHERE c.room.id = :roomId"),
+        @NamedQuery(name = "Course.countByRoom",
+                query = "SELECT COUNT(c) FROM Course c WHERE c.room.id = :roomId")
 })
 public class Course {
 

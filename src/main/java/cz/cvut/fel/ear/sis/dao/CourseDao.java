@@ -36,4 +36,16 @@ public class CourseDao extends BaseDao<Course> {
                 .setParameter("day", day)
                 .getResultList();
     }
+
+    public List<Course> findByRoom(Long roomId) {
+        return em.createNamedQuery("Course.findByRoom", Course.class)
+                .setParameter("roomId", roomId)
+                .getResultList();
+    }
+
+    public long countByRoom(Long roomId) {
+        return em.createNamedQuery("Course.countByRoom", Long.class)
+                .setParameter("roomId", roomId)
+                .getSingleResult();
+    }
 }
