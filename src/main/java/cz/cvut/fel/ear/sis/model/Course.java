@@ -18,7 +18,9 @@ import java.util.Set;
         @NamedQuery(name = "Course.findByRoom",
                 query = "SELECT c FROM Course c WHERE c.room.id = :roomId"),
         @NamedQuery(name = "Course.countByRoom",
-                query = "SELECT COUNT(c) FROM Course c WHERE c.room.id = :roomId")
+                query = "SELECT COUNT(c) FROM Course c WHERE c.room.id = :roomId"),
+        @NamedQuery(name = "Course.countByBuilding",
+                query = "SELECT COUNT(c) FROM Course c WHERE c.room.building.id = :buildingId")
 })
 public class Course {
 
@@ -69,6 +71,11 @@ public class Course {
     public void addTeacher(Teacher teacher) {
         teachers.add(teacher);
         teacher.getCourses().add(this);
+    }
+
+    public void removeTeacher(Teacher teacher) {
+        teachers.remove(teacher);
+        teacher.getCourses().remove(this);
     }
 
     public boolean overlaps(Course other) {
