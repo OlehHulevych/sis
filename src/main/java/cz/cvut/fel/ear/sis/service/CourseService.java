@@ -99,4 +99,64 @@ public class CourseService {
     public List<Course> findByTeacher(Long teacherId) {
         return courseDao.findByTeacher(teacherId);
     }
+
+
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
+    @Transactional
+    public Course update(Long courseId, String code, String name, String description,
+                         DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
+        Course course = find(courseId);
+        course.setCode(code);
+        course.setName(name);
+        course.setDescription(description);
+        course.setSchedule(dayOfWeek, startTime, endTime);
+
+        if (course.getRoom() != null && dayOfWeek != null) {
+            boolean conflict = courseDao.findByRoomAndDay(course.getRoom().getId(), dayOfWeek).stream()
+                    .filter(other -> !other.getId().equals(courseId))
+                    .anyMatch(course::overlaps);
+            if (conflict) {
+                throw new RoomAllocationException("Room " + course.getRoom().getName() + " is occupied at that time");
+            }
+        }
+        return courseDao.update(course);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
+    @Transactional
+    public void delete(Long courseId) {
+        Course course = find(courseId);
+        courseDao.remove(course);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
+    @Transactional
+    public void addTeacher(Long courseId, Long teacherId) {
+        Course course = find(courseId);
+        Teacher teacher = teacherDao.find(teacherId);
+        if (teacher == null) {
+            throw new NotFoundException("Teacher", teacherId);
+        }
+        course.addTeacher(teacher);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('TEACHER') and @courseSecurity.isTeacherOf(#courseId, principal.id))")
+    @Transactional
+    public void removeTeacher(Long courseId, Long teacherId) {
+        Course course = find(courseId);
+        Teacher teacher = teacherDao.find(teacherId);
+        if (teacher == null) {
+            throw new NotFoundException("Teacher", teacherId);
+        }
+        if (course.getTeachers().size() <= 1 && course.getTeachers().contains(teacher)) {
+            throw new cz.cvut.fel.ear.sis.exception.SisException("Course must have at least one teacher");
+        }
+        course.removeTeacher(teacher);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Course> search(String name, String code, Long teacherId, Boolean hasFreeCapacity,
+                               String sortBy, boolean ascending, int offset, int limit) {
+        return courseDao.search(name, code, teacherId, hasFreeCapacity, sortBy, ascending, offset, limit);
+    }
 }
