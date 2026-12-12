@@ -1,6 +1,7 @@
 package cz.cvut.fel.ear.sis.service;
 
 import cz.cvut.fel.ear.sis.dao.BuildingDao;
+import cz.cvut.fel.ear.sis.dao.CourseDao;
 import cz.cvut.fel.ear.sis.exception.NotFoundException;
 import cz.cvut.fel.ear.sis.exception.SisException;
 import cz.cvut.fel.ear.sis.model.Building;
@@ -12,9 +13,11 @@ import java.util.List;
 @Service
 public class BuildingService {
     private final BuildingDao buildingDao;
+    private final CourseDao courseDao;
 
-    public BuildingService(BuildingDao buildingDao) {
+    public BuildingService(BuildingDao buildingDao, CourseDao courseDao) {
         this.buildingDao = buildingDao;
+        this.courseDao = courseDao;
     }
 
     @Transactional
@@ -49,8 +52,8 @@ public class BuildingService {
     @Transactional
     public void delete(Long id) {
         Building building = find(id);
-        if(!building.getRooms().isEmpty()) {
-            throw new SisException("Building " + building.getName() + " still has rooms");
+        if (courseDao.countByBuilding(id) > 0) {
+            throw new SisException("Building " + building.getName() + " cannot be deleted because it has courses");
         }
         buildingDao.remove(building);
     }
