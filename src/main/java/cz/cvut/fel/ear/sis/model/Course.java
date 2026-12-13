@@ -18,9 +18,7 @@ import java.util.Set;
         @NamedQuery(name = "Course.findByRoom",
                 query = "SELECT c FROM Course c WHERE c.room.id = :roomId"),
         @NamedQuery(name = "Course.countByRoom",
-                query = "SELECT COUNT(c) FROM Course c WHERE c.room.id = :roomId"),
-        @NamedQuery(name = "Course.countByBuilding",
-                query = "SELECT COUNT(c) FROM Course c WHERE c.room.building.id = :buildingId")
+                query = "SELECT COUNT(c) FROM Course c WHERE c.room.id = :roomId")
 })
 public class Course {
 

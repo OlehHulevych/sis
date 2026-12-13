@@ -9,6 +9,7 @@ import cz.cvut.fel.ear.sis.exception.SisException;
 import cz.cvut.fel.ear.sis.model.Building;
 import cz.cvut.fel.ear.sis.model.Course;
 import cz.cvut.fel.ear.sis.model.Room;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,7 @@ public class RoomService {
         this.buildingDao = buildingDao;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public Room create(String name, Long buildingId, int capacity) {
         Building building = buildingDao.find(buildingId);
@@ -52,6 +54,7 @@ public class RoomService {
         return roomDao.findAll();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public Room update(Long id, String name, Long buildingId, int capacity) {
         Room room = find(id);
@@ -72,6 +75,7 @@ public class RoomService {
         return roomDao.update(room);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void delete(Long id) {
         Room room = find(id);

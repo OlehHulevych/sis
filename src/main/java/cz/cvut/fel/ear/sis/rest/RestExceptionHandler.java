@@ -3,6 +3,7 @@ package cz.cvut.fel.ear.sis.rest;
 import cz.cvut.fel.ear.sis.exception.EnrollmentException;
 import cz.cvut.fel.ear.sis.exception.NotFoundException;
 import cz.cvut.fel.ear.sis.exception.RoomAllocationException;
+import cz.cvut.fel.ear.sis.exception.SisException;
 import jakarta.persistence.OptimisticLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -27,7 +28,8 @@ public class RestExceptionHandler {
         return error(HttpStatus.NOT_FOUND, e);
     }
 
-    @ExceptionHandler({EnrollmentException.class, RoomAllocationException.class})
+    /** Includes the other business rules, e.g. a username that is taken. NotFoundException has its own handler. */
+    @ExceptionHandler({EnrollmentException.class, RoomAllocationException.class, SisException.class})
     public ResponseEntity<ErrorResponse> conflict(RuntimeException e) {
         return error(HttpStatus.CONFLICT, e);
     }

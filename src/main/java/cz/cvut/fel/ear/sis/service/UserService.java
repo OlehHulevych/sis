@@ -10,8 +10,7 @@ import cz.cvut.fel.ear.sis.model.Department;
 import cz.cvut.fel.ear.sis.model.Student;
 import cz.cvut.fel.ear.sis.model.Teacher;
 import cz.cvut.fel.ear.sis.model.User;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@PreAuthorize("hasRole('ADMIN')")
 public class UserService {
 
     private UserDao userDao;
@@ -37,11 +37,6 @@ public class UserService {
         this.teacherDao = teacherDao;
         this.departmentDao = departmentDao;
         this.passwordEncoder = passwordEncoder;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 
     private void validateUsernameUnique(String username) {
@@ -115,6 +110,40 @@ public class UserService {
             throw new NotFoundException("User", null);
         }
         return user;
+    }
+
+    /** Updates a student's details. Username and password are not changed here. */
+    @Transactional
+    public Student updateStudent(Long id, String firstName, String lastName, String email, String studentNumber) {
+        Student student = studentDao.find(id);
+        if (student == null) {
+            throw new NotFoundException("Student", id);
+        }
+        student.setFirstName(firstName);
+        student.setLastName(lastName);
+        student.setEmail(email);
+        student.setStudentNumber(studentNumber);
+        return student;
+    }
+
+    /** Updates a teacher's details. Username and password are not changed here. */
+    @Transactional
+    public Teacher updateTeacher(Long id, String firstName, String lastName, String email,
+                                 Long departmentId, String office) {
+        Teacher teacher = teacherDao.find(id);
+        if (teacher == null) {
+            throw new NotFoundException("Teacher", id);
+        }
+        Department department = departmentDao.find(departmentId);
+        if (department == null) {
+            throw new NotFoundException("Department", departmentId);
+        }
+        teacher.setFirstName(firstName);
+        teacher.setLastName(lastName);
+        teacher.setEmail(email);
+        teacher.setDepartment(department);
+        teacher.setOffice(office);
+        return teacher;
     }
 
     @Transactional

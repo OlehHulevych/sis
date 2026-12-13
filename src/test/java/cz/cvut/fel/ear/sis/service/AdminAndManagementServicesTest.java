@@ -1,12 +1,16 @@
 package cz.cvut.fel.ear.sis.service;
 
+import cz.cvut.fel.ear.sis.dao.UserDao;
+import cz.cvut.fel.ear.sis.exception.NotFoundException;
 import cz.cvut.fel.ear.sis.exception.RoomAllocationException;
 import cz.cvut.fel.ear.sis.exception.SisException;
 import cz.cvut.fel.ear.sis.model.*;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +39,17 @@ class AdminAndManagementServicesTest {
     private EnrollmentService enrollmentService;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private UserDao userDao;
+
+    private User admin;
+
+    @BeforeEach
+    void setUp() {
+        admin = User.admin("test-admin", "pw", "Test", "Admin");
+        userDao.persist(admin);
+        loginAs(admin);
+    }
 
     @AfterEach
     void tearDown() {
@@ -62,6 +77,7 @@ class AdminAndManagementServicesTest {
         Course c = courseService.create(t.getId(), "EAR", "Enterprise");
         courseService.allocateRoom(c.getId(), r.getId());
 
+        loginAs(admin);
         assertThrows(SisException.class, () -> roomService.delete(r.getId()));
         assertThrows(SisException.class, () -> buildingService.delete(b.getId()));
     }
@@ -84,6 +100,7 @@ class AdminAndManagementServicesTest {
         loginAs(s2);
         enrollmentService.enroll(s2.getId(), c.getId());
 
+        loginAs(admin);
         assertThrows(RoomAllocationException.class, () -> roomService.update(r.getId(), "T9:105", b.getId(), 1));
     }
 
@@ -108,5 +125,51 @@ class AdminAndManagementServicesTest {
         courseService.addTeacher(c1.getId(), t2.getId());
         courseService.removeTeacher(c1.getId(), t1.getId());
         assertEquals(1, c1.getTeachers().size());
+    }
+
+    @Test
+    void onlyAdminManagesUsersDepartmentsRoomsAndBuildings() {
+        Building b = buildingService.create("T9", "Thakurova 9");
+        User student = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz", "SN-10");
+
+        loginAs(student);
+
+        assertThrows(AccessDeniedException.class, () -> userService.createAdmin("x", "pw", "X", "Y", "x@cvut.cz"));
+        assertThrows(AccessDeniedException.class, () -> userService.findAll());
+        assertThrows(AccessDeniedException.class, () -> departmentService.findAll());
+        assertThrows(AccessDeniedException.class, () -> roomService.create("T9:1", b.getId(), 10));
+        assertThrows(AccessDeniedException.class, () -> buildingService.delete(b.getId()));
+        assertEquals(1, buildingService.findAll().size());
+        assertTrue(roomService.findAll().isEmpty());
+    }
+
+    @Test
+    void buildingWithEmptyRoomCannotBeDeleted() {
+        Building b = buildingService.create("T9", "Thakurova 9");
+        Room r = roomService.create("T9:105", b.getId(), 20);
+
+        assertThrows(SisException.class, () -> buildingService.delete(b.getId()));
+
+        roomService.delete(r.getId());
+        buildingService.delete(b.getId());
+        assertTrue(buildingService.findAll().isEmpty());
+    }
+
+    @Test
+    void adminUpdatesStudentAndTeacher() {
+        Department ksi = departmentService.create("KSI");
+        Department kpi = departmentService.create("KPI");
+        User s = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz", "SN-10");
+        Teacher t = userService.createTeacher("novak", "pw", "Jan", "Novak", "n@cvut.cz", ksi.getId(), "A-101");
+
+        Student student = userService.updateStudent(s.getId(), "Eva", "Nova", "new@cvut.cz", "SN-99");
+        Teacher teacher = userService.updateTeacher(t.getId(), "Jan", "Novak", "n@cvut.cz", kpi.getId(), "B-2");
+
+        assertEquals("Nova", student.getLastName());
+        assertEquals("SN-99", student.getStudentNumber());
+        assertEquals(kpi, teacher.getDepartment());
+        assertEquals("B-2", teacher.getOffice());
+        assertThrows(NotFoundException.class,
+                () -> userService.updateStudent(t.getId(), "a", "b", "c@cvut.cz", "SN-1"));
     }
 }

@@ -52,12 +52,6 @@ public class CourseDao extends BaseDao<Course> {
                 .getSingleResult();
     }
 
-    public long countByBuilding(Long buildingId) {
-        return em.createNamedQuery("Course.countByBuilding", Long.class)
-                .setParameter("buildingId", buildingId)
-                .getSingleResult();
-    }
-
     public List<Course> search(String name, String code, Long teacherId, Boolean hasFreeCapacity,
                                String sortBy, boolean ascending, int offset, int limit) {
         CriteriaBuilder cb = em.getCriteriaBuilder();

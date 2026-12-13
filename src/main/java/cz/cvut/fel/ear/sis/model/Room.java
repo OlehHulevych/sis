@@ -3,6 +3,7 @@ package cz.cvut.fel.ear.sis.model;
 import jakarta.persistence.*;
 
 @Entity
+@NamedQuery(name = "Room.countByBuilding", query = "SELECT COUNT(r) FROM Room r WHERE r.building.id = :buildingId")
 public class Room {
 
     @Id

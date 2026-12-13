@@ -1,5 +1,6 @@
 package cz.cvut.fel.ear.sis.rest;
 
+import cz.cvut.fel.ear.sis.exception.SisException;
 import cz.cvut.fel.ear.sis.model.Student;
 import cz.cvut.fel.ear.sis.security.UserDetailsImpl;
 import cz.cvut.fel.ear.sis.service.EnrollmentService;
@@ -46,5 +47,10 @@ class ConcurrentModificationTest {
     @Test
     void jpaOptimisticLockExceptionIsConflict() throws Exception {
         expectConflict(new OptimisticLockException());
+    }
+
+    @Test
+    void generalBusinessRuleViolationIsConflict() throws Exception {
+        expectConflict(new SisException("Username 'eva' is already taken"));
     }
 }
