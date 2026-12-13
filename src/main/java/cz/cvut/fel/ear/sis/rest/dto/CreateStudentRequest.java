@@ -6,5 +6,5 @@ import jakarta.validation.constraints.Size;
 
 public record CreateStudentRequest(@NotBlank String username, @NotBlank @Size(max = 72) String password,
                                    @NotBlank String firstName, @NotBlank String lastName,
-                                   @Email String email, @NotBlank String studentNumber) {
+                                   @Email String email) {
 }

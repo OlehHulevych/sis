@@ -47,9 +47,9 @@ public class UserService {
 
     @Transactional
     public User createStudent(String username, String rawPassword, String firstName, String lastName,
-                              String email, String studentNumber) {
+                              String email) {
         validateUsernameUnique(username);
-        Student student = new Student(username, passwordEncoder.encode(rawPassword), firstName, lastName, studentNumber);
+        Student student = new Student(username, passwordEncoder.encode(rawPassword), firstName, lastName);
         student.setEmail(email);
         studentDao.persist(student);
         return student;
@@ -130,9 +130,9 @@ public class UserService {
         return user;
     }
 
-    /** Updates a student's details. Username and password are not changed here. */
+    /** Updates a student's details. Username, password and student number are not changed here. */
     @Transactional
-    public Student updateStudent(Long id, String firstName, String lastName, String email, String studentNumber) {
+    public Student updateStudent(Long id, String firstName, String lastName, String email) {
         Student student = studentDao.find(id);
         if (student == null) {
             throw new NotFoundException("Student", id);
@@ -140,7 +140,6 @@ public class UserService {
         student.setFirstName(firstName);
         student.setLastName(lastName);
         student.setEmail(email);
-        student.setStudentNumber(studentNumber);
         return student;
     }
 

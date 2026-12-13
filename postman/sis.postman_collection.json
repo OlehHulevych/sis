@@ -1821,7 +1821,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{studentName}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Student\",\n  \"email\": \"student@example.com\",\n  \"studentNumber\": \"SN-{{runId}}\"\n}"
+              "raw": "{\n  \"username\": \"{{studentName}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Student\",\n  \"email\": \"student@example.com\"\n}"
             }
           },
           "event": [
@@ -1832,7 +1832,8 @@
                 "exec": [
                   "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
                   "pm.collectionVariables.set(\"studentId\", pm.response.json().id);",
-                  "pm.test(\"password is not returned\", () => pm.expect(pm.response.json()).to.not.have.property(\"password\"));"
+                  "pm.test(\"password is not returned\", () => pm.expect(pm.response.json()).to.not.have.property(\"password\"));",
+                  "pm.test(\"student number is generated\", () => pm.expect(pm.response.json().studentNumber).to.match(/^S\\d{6,}$/));"
                 ]
               }
             }
@@ -1874,7 +1875,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{studentName}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Student\",\n  \"email\": \"student@example.com\",\n  \"studentNumber\": \"SN-{{runId}}\"\n}"
+              "raw": "{\n  \"username\": \"{{studentName}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Student\",\n  \"email\": \"student@example.com\"\n}"
             }
           },
           "event": [
@@ -1969,7 +1970,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Renamed\",\n  \"studentNumber\": \"SN-{{runId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Renamed\"\n}"
             }
           },
           "event": [

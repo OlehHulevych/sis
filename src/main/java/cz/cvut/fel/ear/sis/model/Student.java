@@ -18,6 +18,11 @@ public class Student extends User {
     protected Student() {
     }
 
+    /** The student number is assigned when the student is persisted. */
+    public Student(String username, String password, String firstName, String lastName) {
+        super(username, password, firstName, lastName, Role.STUDENT);
+    }
+
     public Student(String username, String password, String firstName, String lastName, String studentNumber) {
         super(username, password, firstName, lastName, Role.STUDENT);
         this.studentNumber = studentNumber;

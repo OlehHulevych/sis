@@ -34,7 +34,7 @@ class UserControllersTest {
 
     private static final String STUDENT_JSON = """
             {"username": "eva", "password": "secret", "firstName": "Eva", "lastName": "Svobodova",
-             "email": "eva@cvut.cz", "studentNumber": "SN-1"}""";
+             "email": "eva@cvut.cz"}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -87,6 +87,18 @@ class UserControllersTest {
     }
 
     @Test
+    void studentNumberIsGeneratedAndCannotBeChosen() throws Exception {
+        long eva = create("/students", STUDENT_JSON);
+        long adam = create("/students", STUDENT_JSON.replace("\"eva\"", "\"adam\"")
+                .replace("}", ", \"studentNumber\": \"S999999\"}"));
+
+        mockMvc.perform(get("/students/{id}", eva).with(ADMIN))
+                .andExpect(jsonPath("$.studentNumber").value("S%06d".formatted(eva)));
+        mockMvc.perform(get("/students/{id}", adam).with(ADMIN))
+                .andExpect(jsonPath("$.studentNumber").value("S%06d".formatted(adam)));
+    }
+
+    @Test
     void adminReadsUpdatesAndDeletesStudent() throws Exception {
         long id = create("/students", STUDENT_JSON);
 
@@ -95,11 +107,11 @@ class UserControllersTest {
                 .andExpect(jsonPath("$[0].username").value("eva"))
                 .andExpect(jsonPath("$[0].password").doesNotExist());
         mockMvc.perform(put("/students/{id}", id).with(ADMIN).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"firstName": "Eva", "lastName": "Nova", "studentNumber": "SN-9"}"""))
+                        {"firstName": "Eva", "lastName": "Nova", "studentNumber": "S999999"}"""))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/students/{id}", id).with(ADMIN))
                 .andExpect(jsonPath("$.lastName").value("Nova"))
-                .andExpect(jsonPath("$.studentNumber").value("SN-9"));
+                .andExpect(jsonPath("$.studentNumber").value("S%06d".formatted(id)));
         mockMvc.perform(delete("/students/{id}", id).with(ADMIN)).andExpect(status().isNoContent());
         mockMvc.perform(get("/students/{id}", id).with(ADMIN)).andExpect(status().isNotFound());
     }
@@ -152,7 +164,7 @@ class UserControllersTest {
     void invalidStudentIsBadRequest() throws Exception {
         mockMvc.perform(post("/students").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content("""
                         {"username": "eva", "password": "", "firstName": "Eva", "lastName": "S",
-                         "email": "not-an-email", "studentNumber": "SN-1"}"""))
+                         "email": "not-an-email"}"""))
                 .andExpect(status().isBadRequest());
     }
 

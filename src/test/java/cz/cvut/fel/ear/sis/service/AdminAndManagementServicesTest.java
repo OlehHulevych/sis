@@ -58,12 +58,12 @@ class AdminAndManagementServicesTest {
 
     @Test
     void userServiceHashesPasswordAndRejectsDuplicateUsername() {
-        User student = userService.createStudent("eva", "secret123", "Eva", "Svobodova", "eva@cvut.cz", "SN-10");
+        User student = userService.createStudent("eva", "secret123", "Eva", "Svobodova", "eva@cvut.cz");
         assertNotEquals("secret123", student.getPassword());
         assertTrue(passwordEncoder.matches("secret123", student.getPassword()));
 
         assertThrows(SisException.class, () ->
-                userService.createStudent("eva", "other", "Eva2", "Test", "e2@cvut.cz", "SN-11"));
+                userService.createStudent("eva", "other", "Eva2", "Test", "e2@cvut.cz"));
     }
 
     @Test
@@ -88,8 +88,8 @@ class AdminAndManagementServicesTest {
         Room r = roomService.create("T9:105", b.getId(), 2);
         Department dep = departmentService.create("KSI");
         Teacher t = userService.createTeacher("novak", "pw", "Jan", "Novak", "n@cvut.cz", dep.getId(), "A-101");
-        User s1 = userService.createStudent("s1", "pw", "A", "B", "1@cvut.cz", "SN-1");
-        User s2 = userService.createStudent("s2", "pw", "C", "D", "2@cvut.cz", "SN-2");
+        User s1 = userService.createStudent("s1", "pw", "A", "B", "1@cvut.cz");
+        User s2 = userService.createStudent("s2", "pw", "C", "D", "2@cvut.cz");
 
         loginAs(t);
         Course c = courseService.create(t.getId(), "EAR", "Enterprise");
@@ -130,7 +130,7 @@ class AdminAndManagementServicesTest {
     @Test
     void onlyAdminManagesUsersDepartmentsRoomsAndBuildings() {
         Building b = buildingService.create("T9", "Thakurova 9");
-        User student = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz", "SN-10");
+        User student = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz");
 
         loginAs(student);
 
@@ -159,17 +159,17 @@ class AdminAndManagementServicesTest {
     void adminUpdatesStudentAndTeacher() {
         Department ksi = departmentService.create("KSI");
         Department kpi = departmentService.create("KPI");
-        User s = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz", "SN-10");
+        User s = userService.createStudent("eva", "pw", "Eva", "Svobodova", "eva@cvut.cz");
         Teacher t = userService.createTeacher("novak", "pw", "Jan", "Novak", "n@cvut.cz", ksi.getId(), "A-101");
 
-        Student student = userService.updateStudent(s.getId(), "Eva", "Nova", "new@cvut.cz", "SN-99");
+        Student student = userService.updateStudent(s.getId(), "Eva", "Nova", "new@cvut.cz");
         Teacher teacher = userService.updateTeacher(t.getId(), "Jan", "Novak", "n@cvut.cz", kpi.getId(), "B-2");
 
         assertEquals("Nova", student.getLastName());
-        assertEquals("SN-99", student.getStudentNumber());
+        assertTrue(student.getStudentNumber().matches("S\\d{6,}"));
         assertEquals(kpi, teacher.getDepartment());
         assertEquals("B-2", teacher.getOffice());
         assertThrows(NotFoundException.class,
-                () -> userService.updateStudent(t.getId(), "a", "b", "c@cvut.cz", "SN-1"));
+                () -> userService.updateStudent(t.getId(), "a", "b", "c@cvut.cz"));
     }
 }

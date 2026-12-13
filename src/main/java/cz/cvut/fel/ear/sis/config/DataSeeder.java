@@ -76,9 +76,9 @@ public class DataSeeder implements ApplicationRunner {
         Teacher novak = teacher("novak", "Jan", "Novak", department);
         Teacher dvorak = teacher("dvorak", "Petr", "Dvorak", department);
 
-        student("eva", "Eva", "Svobodova", "SN-001");
-        student("adam", "Adam", "Novy", "SN-002");
-        student("petr", "Petr", "Cerny", "SN-003");
+        student("eva", "Eva", "Svobodova");
+        student("adam", "Adam", "Novy");
+        student("petr", "Petr", "Cerny");
 
         Building building = new Building("T9", "Thakurova 9, Praha");
         buildingDao.persist(building);
@@ -100,9 +100,9 @@ public class DataSeeder implements ApplicationRunner {
         return teacher;
     }
 
-    private void student(String username, String firstName, String lastName, String studentNumber) {
+    private void student(String username, String firstName, String lastName) {
         studentDao.persist(new Student(username, passwordEncoder.encode(password),
-                firstName, lastName, studentNumber));
+                firstName, lastName));
     }
 
     private Room room(String name, Building building, int capacity) {

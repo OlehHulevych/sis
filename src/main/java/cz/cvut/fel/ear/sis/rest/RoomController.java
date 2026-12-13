@@ -5,6 +5,8 @@ import cz.cvut.fel.ear.sis.rest.dto.RoomDto;
 import cz.cvut.fel.ear.sis.rest.dto.RoomRequest;
 import cz.cvut.fel.ear.sis.service.RoomService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** Any logged-in user can read rooms; the service allows only the admin to change them. */
+@Tag(name = "Rooms")
 @RestController
 @RequestMapping("/rooms")
 public class RoomController {
@@ -30,6 +33,7 @@ public class RoomController {
         this.roomService = roomService;
     }
 
+    @Operation(summary = "List rooms")
     @GetMapping
     public List<RoomDto> list() {
         return roomService.findAll().stream()
@@ -38,22 +42,26 @@ public class RoomController {
                 .toList();
     }
 
+    @Operation(summary = "Get a room")
     @GetMapping("/{id}")
     public RoomDto get(@PathVariable Long id) {
         return RoomDto.from(roomService.find(id));
     }
 
+    @Operation(summary = "Create a room (admin)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RoomDto create(@Valid @RequestBody RoomRequest request) {
         return RoomDto.from(roomService.create(request.name(), request.buildingId(), request.capacity()));
     }
 
+    @Operation(summary = "Update a room (admin)")
     @PutMapping("/{id}")
     public RoomDto update(@PathVariable Long id, @Valid @RequestBody RoomRequest request) {
         return RoomDto.from(roomService.update(id, request.name(), request.buildingId(), request.capacity()));
     }
 
+    @Operation(summary = "Delete a room (admin)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
