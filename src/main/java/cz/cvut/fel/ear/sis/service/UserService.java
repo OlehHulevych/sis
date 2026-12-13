@@ -89,6 +89,24 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public Student findStudent(Long id) {
+        Student student = studentDao.find(id);
+        if (student == null) {
+            throw new NotFoundException("Student", id);
+        }
+        return student;
+    }
+
+    @Transactional(readOnly = true)
+    public Teacher findTeacher(Long id) {
+        Teacher teacher = teacherDao.find(id);
+        if (teacher == null) {
+            throw new NotFoundException("Teacher", id);
+        }
+        return teacher;
+    }
+
+    @Transactional(readOnly = true)
     public List<User> findAll() {
         return userDao.findAll();
     }
